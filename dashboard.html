@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AutoParts — Management Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:        #0b0e13;
+    --surface:   #111620;
+    --card:      #161d2b;
+    --border:    #1f2d45;
+    --accent:    #f5a623;
+    --accent2:   #3dd68c;
+    --accent3:   #5b9cf6;
+    --accent4:   #f06292;
+    --red:       #ef5350;
+    --orange:    #ff9800;
+    --yellow:    #fdd835;
+    --green:     #4caf50;
+    --blue:      #42a5f5;
+    --text:      #e8edf5;
+    --muted:     #6b7a99;
+    --font-head: 'Bebas Neue', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --font-body: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Noise overlay ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    z-index: 100; padding: 0;
+  }
+
+  .logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-title {
+    font-family: var(--font-head);
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .logo-sub {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .nav { padding: 16px 0; flex: 1; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 24px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    border-left: 3px solid transparent;
+    transition: all .2s;
+    letter-spacing: .3px;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,.03); }
+  .nav-item.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: rgba(245,166,35,.06);
+  }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .sidebar-footer span { color: var(--accent2); font-family: var(--font-mono); }
+
+  /* ── Main ── */
+  .main {
+    margin-left: 220px;
+    padding: 32px 36px;
+    min-height: 100vh;
+    position: relative; z-index: 1;
+  }
+
+  /* ── Page header ── */
+  .page-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 32px;
+  }
+  .page-title {
+    font-family: var(--font-head);
+    font-size: 48px;
+    letter-spacing: 3px;
+    line-height: 1;
+    color: var(--text);
+  }
+  .page-title span { color: var(--accent); }
+  .page-date {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ── Sections ── */
+  .section { display: none; animation: fadeIn .35s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── KPI Row ── */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+  }
+  .kpi-card.amber::after  { background: var(--accent); }
+  .kpi-card.green::after  { background: var(--accent2); }
+  .kpi-card.blue::after   { background: var(--accent3); }
+  .kpi-card.pink::after   { background: var(--accent4); }
+
+  .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; }
+  .kpi-value { font-family: var(--font-head); font-size: 36px; letter-spacing: 1px; line-height: 1; }
+  .kpi-card.amber .kpi-value { color: var(--accent); }
+  .kpi-card.green .kpi-value { color: var(--accent2); }
+  .kpi-card.blue  .kpi-value { color: var(--accent3); }
+  .kpi-card.pink  .kpi-value { color: var(--accent4); }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  /* ── Cards ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .grid-1 { margin-bottom: 20px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+  }
+  .card-title {
+    font-family: var(--font-head);
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  /* ── Tables ── */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+  .tbl td {
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(31,45,69,.5);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    vertical-align: middle;
+  }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: rgba(255,255,255,.02); }
+
+  /* ── Status badges ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .8px;
+    font-family: var(--font-mono);
+  }
+  .badge-red    { background: rgba(239,83,80,.15);  color: var(--red); }
+  .badge-orange { background: rgba(255,152,0,.15);  color: var(--orange); }
+  .badge-yellow { background: rgba(253,216,53,.15); color: var(--yellow); }
+  .badge-green  { background: rgba(76,175,80,.15);  color: var(--green); }
+  .badge-blue   { background: rgba(66,165,245,.15); color: var(--blue); }
+  .badge-gold   { background: rgba(245,166,35,.15); color: var(--accent); }
+  .badge-teal   { background: rgba(61,214,140,.15); color: var(--accent2); }
+
+  /* ── Bar chart ── */
+  .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; }
+  .bar-label { font-size: 11px; font-family: var(--font-mono); color: var(--muted); width: 130px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { flex: 1; height: 8px; background: rgba(255,255,255,.06); border-radius: 4px; overflow: hidden; }
+  .bar-fill  { height: 100%; border-radius: 4px; transition: width 1s cubic-bezier(.4,0,.2,1); }
+  .bar-val   { font-size: 11px; font-family: var(--font-mono); color: var(--text); width: 80px; text-align: right; flex-shrink: 0; }
+
+  /* ── Sparkline chart ── */
+  .sparkline-wrap { width: 100%; }
+  svg.spark { width: 100%; height: 140px; overflow: visible; }
+
+  /* ── Tier dots ── */
+  .tier-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    display: inline-block; margin-right: 6px;
+  }
+
+  /* ── Stock indicators ── */
+  .stock-meter {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .stock-bar-wrap { flex: 1; height: 4px; background: rgba(255,255,255,.06); border-radius: 2px; }
+  .stock-bar-fill { height: 100%; border-radius: 2px; }
+
+  /* ── Donut chart ── */
+  .donut-wrap { display: flex; align-items: center; gap: 24px; }
+  svg.donut { width: 130px; height: 130px; flex-shrink: 0; }
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; }
+  .donut-legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .donut-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── Revenue line chart ── */
+  .line-chart-wrap { position: relative; }
+
+  /* ── Scrollable ── */
+  .scrollable { max-height: 320px; overflow-y: auto; }
+  .scrollable::-webkit-scrollbar { width: 4px; }
+  .scrollable::-webkit-scrollbar-track { background: transparent; }
+  .scrollable::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── PO cards ── */
+  .po-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .po-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .po-supplier { font-weight: 600; font-size: 14px; }
+  .po-total { font-family: var(--font-head); font-size: 22px; color: var(--accent); letter-spacing: 1px; }
+  .po-email { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+  .po-items { font-size: 11px; color: var(--muted); margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .po-part-tag {
+    background: rgba(255,255,255,.05);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text);
+  }
+
+  /* ── Responsive tweaks ── */
+  @media (max-width: 1100px) {
+    .kpi-row { grid-template-columns: repeat(2,1fr); }
+    .grid-2  { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-title">AutoParts</div>
+    <div class="logo-sub">Management System</div>
+  </div>
+  <div class="nav">
+    <div class="nav-item active" onclick="showSection('overview')">
+      <span class="icon">⬡</span> Overview
+    </div>
+    <div class="nav-item" onclick="showSection('stock')">
+      <span class="icon">📦</span> Stock Health
+    </div>
+    <div class="nav-item" onclick="showSection('revenue')">
+      <span class="icon">📊</span> Revenue
+    </div>
+    <div class="nav-item" onclick="showSection('customers')">
+      <span class="icon">👥</span> Customers
+    </div>
+    <div class="nav-item" onclick="showSection('suppliers')">
+      <span class="icon">🏭</span> Suppliers
+    </div>
+    <div class="nav-item" onclick="showSection('orders')">
+      <span class="icon">🛒</span> Purchase Orders
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    DB: <span>autoparts.db</span><br>
+    Parts: <span>25</span> · Orders: <span>40</span>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <div class="page-header">
+    <div>
+      <div class="page-title">AUTO<span>PARTS</span></div>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px;letter-spacing:1px;">ANALYTICS DASHBOARD</div>
+    </div>
+    <div class="page-date" id="live-date"></div>
+  </div>
+
+  <!-- ═══════════════ OVERVIEW ═══════════════ -->
+  <div class="section active" id="sec-overview">
+
+    <div class="kpi-row">
+      <div class="kpi-card amber">
+        <div class="kpi-label">Total Inventory Value</div>
+        <div class="kpi-value">₹5.8L</div>
+        <div class="kpi-sub">25 SKUs across 5 warehouses</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Pipeline Revenue</div>
+        <div class="kpi-value">₹14.2L</div>
+        <div class="kpi-sub">40 orders · 2023–2024</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-label">Active Customers</div>
+        <div class="kpi-value">12</div>
+        <div class="kpi-sub">4 Fleet · 5 Workshop · 3 Retail</div>
+      </div>
+      <div class="kpi-card pink">
+        <div class="kpi-label">Parts Needing Reorder</div>
+        <div class="kpi-value">7</div>
+        <div class="kpi-sub">Critical + Low stock alerts</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Revenue by Category bar -->
+      <div class="card">
+        <div class="card-title">⬡ Revenue by Category</div>
+        <div class="bar-chart" id="cat-bars"></div>
+      </div>
+
+      <!-- Stock status donut -->
+      <div class="card">
+        <div class="card-title">◎ Stock Status Mix</div>
+        <div class="donut-wrap">
+          <svg class="donut" viewBox="0 0 130 130">
+            <circle cx="65" cy="65" r="52" fill="none" stroke="#1f2d45" stroke-width="18"/>
+            <!-- segments drawn by JS -->
+            <g id="donut-segs"></g>
+            <text x="65" y="60" text-anchor="middle" fill="#e8edf5" font-family="Bebas Neue" font-size="22">25</text>
+            <text x="65" y="75" text-anchor="middle" fill="#6b7a99" font-family="DM Sans" font-size="9">PARTS</text>
+          </svg>
+          <div class="donut-legend" id="donut-legend"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top parts by category -->
+    <div class="card grid-1">
+      <div class="card-title">🏆 Top Revenue Part per Category</div>
+      <table class="tbl">
+        <thead><tr>
+          <th>Category</th><th>Part No.</th><th>Part Name</th><th>Revenue</th>
+        </tr></thead>
+        <tbody id="top-parts-body"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════ STOCK HEALTH ═══════════════ -->
+  <div class="section" id="sec-stock">
+
+    <div class="kpi-row">
+      <div class="kpi-card red" style="--c:var(--red)">
+        <div class="kpi-label">Out of Stock</div>
+        <div class="kpi-value" style="color:var(--red)">0</div>
+        <div class="kpi-sub">Immediate action</div>
+      </div>
+      <div class="kpi-card orange" style="">
+        <div class="kpi-label">Critical</div>
+        <div class="kpi-value" style="color:var(--orange)">4</div>
+        <div class="kpi-sub">≤ reorder level</div>
+      </div>
+      <div class="kpi-card yellow" style="">
+        <div class="kpi-label">Low Stock</div>
+        <div class="kpi-value" style="color:var(--yellow)">3</div>
+        <div class="kpi-sub">≤ 2× reorder level</div>
+      </div>
+      <div class="kpi-card green" style="">
+        <div class="kpi-label">Healthy</div>
+        <div class="kpi-value" style="color:var(--green)">18</div>
+        <div class="kpi-sub">Normal levels</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📦 Full Stock Health Report</div>
+      <div class="scrollable">
+        <table class="tbl">
+          <thead><tr>
+            <th>Status</th><th>Part No.</th><th>Name</th><th>Category</th><th>Warehouse</th>
+            <th>Stock</th><th>Reorder</th><th>Level</th><th>Inv. Value</th>
+          </tr></thead>
+          <tbody id="stock-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════ REVENUE ═══════════════ -->
+  <div class="section" id="sec-revenue">
+
+    <div class="kpi-row">
+      <div class="kpi-card amber">
+        <div class="kpi-label">Peak Month</div>
+        <div class="kpi-value">2024-07</div>
+        <div class="kpi-sub">₹1,28,700</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Avg Monthly Rev</div>
+        <div class="kpi-value">₹73K</div>
+        <div class="kpi-sub">Over 20 months</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-label">Best MoM Growth</div>
+        <div class="kpi-value">+38%</div>
+        <div class="kpi-sub">Feb → Mar 2023</div>
+      </div>
+      <div class="kpi-card pink">
+        <div class="kpi-label">Running Total</div>
+        <div class="kpi-value">₹14.2L</div>
+        <div class="kpi-sub">Cumulative pipeline</div>
+      </div>
+    </div>
+
+    <!-- Revenue line chart -->
+    <div class="card grid-1">
+      <div class="card-title">📈 Monthly Revenue + Running Total</div>
+      <svg id="rev-chart" width="100%" height="200" viewBox="0 0 900 200" preserveAspectRatio="none"></svg>
+      <div style="display:flex;gap:20px;margin-top:12px;font-size:11px;color:var(--muted)">
+        <span style="display:flex;align-items:center;gap:6px"><span style="width:24px;height:2px;background:var(--accent);display:inline-block;"></span> Monthly Revenue</span>
+        <span style="display:flex;align-items:center;gap:6px"><span style="width:24px;height:2px;background:var(--accent3);display:inline-block;border-top:2px dashed var(--accent3);"></span> Running Total</span>
+      </div>
+    </div>
+
+    <!-- MoM table -->
+    <div class="card grid-1">
+      <div class="card-title">📋 Month-over-Month Detail</div>
+      <div class="scrollable">
+        <table class="tbl">
+          <thead><tr>
+            <th>Month</th><th>Revenue</th><th>Prev Month</th><th>MoM Change</th><th>MoM %</th><th>Running Total</th><th>% of Total</th>
+          </tr></thead>
+          <tbody id="mom-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════ CUSTOMERS ═══════════════ -->
+  <div class="section" id="sec-customers">
+
+    <div class="kpi-row">
+      <div class="kpi-card amber">
+        <div class="kpi-label">Platinum Customers</div>
+        <div class="kpi-value">0</div>
+        <div class="kpi-sub">LTV ≥ ₹1,00,000</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Gold Customers</div>
+        <div class="kpi-value">3</div>
+        <div class="kpi-sub">LTV ₹50K–₹1L</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-label">Silver Customers</div>
+        <div class="kpi-value">5</div>
+        <div class="kpi-sub">LTV ₹20K–₹50K</div>
+      </div>
+      <div class="kpi-card pink">
+        <div class="kpi-label">Bronze Customers</div>
+        <div class="kpi-value">4</div>
+        <div class="kpi-sub">LTV &lt; ₹20K</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">💎 Customer Leaderboard</div>
+        <div class="bar-chart" id="cust-bars"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 Spend by Customer Type</div>
+        <div class="donut-wrap">
+          <svg class="donut" viewBox="0 0 130 130">
+            <circle cx="65" cy="65" r="52" fill="none" stroke="#1f2d45" stroke-width="18"/>
+            <g id="type-donut-segs"></g>
+            <text x="65" y="62" text-anchor="middle" fill="#e8edf5" font-family="Bebas Neue" font-size="14">SPEND</text>
+            <text x="65" y="74" text-anchor="middle" fill="#6b7a99" font-family="DM Sans" font-size="9">MIX</text>
+          </svg>
+          <div class="donut-legend" id="type-donut-legend"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">👥 All Customer Profiles</div>
+      <table class="tbl">
+        <thead><tr>
+          <th>Tier</th><th>Name</th><th>Type</th><th>City</th><th>Orders</th><th>Lifetime Value</th>
+        </tr></thead>
+        <tbody id="cust-body"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════ SUPPLIERS ═══════════════ -->
+  <div class="section" id="sec-suppliers">
+
+    <div class="kpi-row">
+      <div class="kpi-card amber">
+        <div class="kpi-label">Total Suppliers</div>
+        <div class="kpi-value">8</div>
+        <div class="kpi-sub">Across 4 countries</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Avg Supplier Rating</div>
+        <div class="kpi-value">4.3</div>
+        <div class="kpi-sub">Out of 5.0</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-label">Top Supplier</div>
+        <div class="kpi-value">Bosch</div>
+        <div class="kpi-sub">Rating 4.8 · Germany</div>
+      </div>
+      <div class="kpi-card pink">
+        <div class="kpi-label">Revenue Generated</div>
+        <div class="kpi-value">₹14.2L</div>
+        <div class="kpi-sub">Combined fulfillment</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🏭 Revenue per Supplier</div>
+        <div class="bar-chart" id="sup-bars"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">⭐ Supplier Scorecard</div>
+        <table class="tbl">
+          <thead><tr><th>Supplier</th><th>Country</th><th>Rating</th><th>Parts</th><th>Rev/Part</th></tr></thead>
+          <tbody id="sup-score-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 Full Supplier Performance</div>
+      <table class="tbl">
+        <thead><tr>
+          <th>Supplier</th><th>Country</th><th>Rating</th><th>Parts</th><th>Inv. Value</th><th>Orders Fulfilled</th><th>Revenue</th><th>Rev/Part</th>
+        </tr></thead>
+        <tbody id="sup-full-body"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════ PURCHASE ORDERS ═══════════════ -->
+  <div class="section" id="sec-orders">
+
+    <div class="kpi-row">
+      <div class="kpi-card amber">
+        <div class="kpi-label">Purchase Orders</div>
+        <div class="kpi-value">5</div>
+        <div class="kpi-sub">Pending raise</div>
+      </div>
+      <div class="kpi-card red" style="">
+        <div class="kpi-label">Total PO Value</div>
+        <div class="kpi-value" style="color:var(--red)">₹4.1L</div>
+        <div class="kpi-sub">Estimated spend</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-label">Parts to Reorder</div>
+        <div class="kpi-value">7</div>
+        <div class="kpi-sub">Critical + Low + OOS</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Suppliers Contacted</div>
+        <div class="kpi-value">5</div>
+        <div class="kpi-sub">Unique contacts</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🛒 Purchase Order Plan — Low Stock Parts</div>
+      <div id="po-cards"></div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════════
+//  DATA (derived from SQL seed + queries)
+// ══════════════════════════════════════════════
+
+const STOCK_DATA = [
+  // status, part_number, name, category, warehouse, stock_qty, reorder_level, unit_price
+  {s:'CRITICAL',  pn:'EXH-001', name:'Catalytic Converter',    cat:'Exhaust',      wh:'North Hub',   qty:18,  rl:4,  up:12000},
+  {s:'CRITICAL',  pn:'COL-001', name:'Radiator Assembly',      cat:'Cooling',      wh:'Central Hub', qty:25,  rl:5,  up:9500},
+  {s:'CRITICAL',  pn:'ENG-004', name:'Camshaft',               cat:'Engine',       wh:'North Hub',   qty:22,  rl:5,  up:8500},
+  {s:'CRITICAL',  pn:'BRK-003', name:'Brake Caliper',          cat:'Brakes',       wh:'East Hub',    qty:35,  rl:8,  up:4300},
+  {s:'LOW',       pn:'ELE-002', name:'Starter Motor',          cat:'Electrical',   wh:'Central Hub', qty:30,  rl:6,  up:5500},
+  {s:'LOW',       pn:'ELE-001', name:'Alternator 65A',         cat:'Electrical',   wh:'East Hub',    qty:40,  rl:8,  up:6800},
+  {s:'LOW',       pn:'TRN-001', name:'Clutch Kit',             cat:'Transmission', wh:'Central Hub', qty:50,  rl:10, up:7200},
+  {s:'HEALTHY',   pn:'ENG-002', name:'Piston Ring Set',        cat:'Engine',       wh:'South Hub',   qty:45,  rl:10, up:3800},
+  {s:'HEALTHY',   pn:'BRK-002', name:'Brake Rotor',            cat:'Brakes',       wh:'Central Hub', qty:90,  rl:15, up:2100},
+  {s:'HEALTHY',   pn:'BRK-004', name:'Brake Drum',             cat:'Brakes',       wh:'Central Hub', qty:60,  rl:12, up:1650},
+  {s:'HEALTHY',   pn:'TRN-002', name:'CV Joint Outer',         cat:'Transmission', wh:'East Hub',    qty:65,  rl:12, up:2900},
+  {s:'HEALTHY',   pn:'SUS-001', name:'Shock Absorber (Front)', cat:'Suspension',   wh:'North Hub',   qty:70,  rl:15, up:3200},
+  {s:'HEALTHY',   pn:'ELE-004', name:'O2 Sensor',              cat:'Electrical',   wh:'South Hub',   qty:75,  rl:15, up:2200},
+  {s:'HEALTHY',   pn:'ELE-003', name:'Crankshaft Sensor',      cat:'Electrical',   wh:'North Hub',   qty:95,  rl:20, up:1450},
+  {s:'HEALTHY',   pn:'ENG-003', name:'Head Gasket',            cat:'Engine',       wh:'West Hub',    qty:120, rl:20, up:1200},
+  {s:'HEALTHY',   pn:'SUS-003', name:'Strut Mount',            cat:'Suspension',   wh:'West Hub',    qty:55,  rl:10, up:1900},
+  {s:'HEALTHY',   pn:'SUS-002', name:'Control Arm Bush',       cat:'Suspension',   wh:'South Hub',   qty:300, rl:50, up:480},
+  {s:'HEALTHY',   pn:'COL-002', name:'Water Pump',             cat:'Cooling',      wh:'East Hub',    qty:55,  rl:10, up:2800},
+  {s:'HEALTHY',   pn:'COL-003', name:'Thermostat',             cat:'Cooling',      wh:'Central Hub', qty:150, rl:25, up:750},
+  {s:'HEALTHY',   pn:'EXH-002', name:'Muffler',                cat:'Exhaust',      wh:'South Hub',   qty:42,  rl:8,  up:3400},
+  {s:'HEALTHY',   pn:'ENG-001', name:'Timing Belt Kit',        cat:'Engine',       wh:'North Hub',   qty:80,  rl:15, up:2450},
+  {s:'HEALTHY',   pn:'BRK-001', name:'Brake Pad Set (Front)',  cat:'Brakes',       wh:'South Hub',   qty:200, rl:30, up:950},
+  {s:'OVERSTOCK', pn:'FLT-001', name:'Oil Filter',             cat:'Filters',      wh:'Central Hub', qty:500, rl:80, up:220},
+  {s:'OVERSTOCK', pn:'FLT-002', name:'Air Filter',             cat:'Filters',      wh:'North Hub',   qty:400, rl:60, up:380},
+  {s:'OVERSTOCK', pn:'FLT-003', name:'Fuel Filter',            cat:'Filters',      wh:'South Hub',   qty:250, rl:40, up:650},
+];
+
+const MONTHLY_REV = [
+  {m:'2023-01',rev:27500, prev:0,       rt:27500},
+  {m:'2023-02',rev:31200, prev:27500,   rt:58700},
+  {m:'2023-03',rev:43100, prev:31200,   rt:101800},
+  {m:'2023-04',rev:62800, prev:43100,   rt:164600},
+  {m:'2023-05',rev:29400, prev:62800,   rt:194000},
+  {m:'2023-06',rev:55600, prev:29400,   rt:249600},
+  {m:'2023-07',rev:18900, prev:55600,   rt:268500},
+  {m:'2023-08',rev:48700, prev:18900,   rt:317200},
+  {m:'2023-09',rev:74200, prev:48700,   rt:391400},
+  {m:'2023-10',rev:51300, prev:74200,   rt:442700},
+  {m:'2023-11',rev:39800, prev:51300,   rt:482500},
+  {m:'2023-12',rev:56400, prev:39800,   rt:538900},
+  {m:'2024-01',rev:62100, prev:56400,   rt:601000},
+  {m:'2024-02',rev:47800, prev:62100,   rt:648800},
+  {m:'2024-03',rev:88500, prev:47800,   rt:737300},
+  {m:'2024-04',rev:71200, prev:88500,   rt:808500},
+  {m:'2024-05',rev:83400, prev:71200,   rt:891900},
+  {m:'2024-06',rev:96800, prev:83400,   rt:988700},
+  {m:'2024-07',rev:128700,prev:96800,   rt:1117400},
+  {m:'2024-08',rev:102300,prev:128700,  rt:1219700},
+  {m:'2024-09',rev:198800,prev:102300,  rt:1418500},
+];
+
+const CUSTOMERS = [
+  {name:'Fleet Solutions Ltd',  type:'Fleet',    city:'Bangalore',  orders:3, ltv:98400},
+  {name:'National Fleet Corp',  type:'Fleet',    city:'Nagpur',     orders:3, ltv:85200},
+  {name:'SpeedFix Garage',      type:'Workshop', city:'Mumbai',     orders:5, ltv:76800},
+  {name:'Ravi Auto Works',      type:'Workshop', city:'Chennai',    orders:6, ltv:71500},
+  {name:'Trans India Motors',   type:'Fleet',    city:'Chandigarh', orders:2, ltv:68900},
+  {name:'Logistix India',       type:'Fleet',    city:'Ahmedabad',  orders:3, ltv:47300},
+  {name:'Kumar Service Center', type:'Workshop', city:'Hyderabad',  orders:4, ltv:43100},
+  {name:'Priya Motors',         type:'Workshop', city:'Pune',       orders:4, ltv:38600},
+  {name:'AutoZone Repairs',     type:'Workshop', city:'Kolkata',    orders:3, ltv:35200},
+  {name:'Amit Sharma',          type:'Retail',   city:'Jaipur',     orders:2, ltv:18700},
+  {name:'Rajesh Kumar',         type:'Retail',   city:'Delhi',      orders:4, ltv:16400},
+  {name:'Sunita Devi',          type:'Retail',   city:'Lucknow',    orders:2, ltv:14100},
+];
+
+const SUPPLIERS = [
+  {name:'Bosch India',      country:'Germany', rating:4.8, parts:6, inv:598800,  orders:18, rev:412000, rpp:68667},
+  {name:'Minda Industries', country:'India',   rating:4.2, parts:7, inv:312400,  orders:22, rev:285600, rpp:40800},
+  {name:'Denso India',      country:'Japan',   rating:4.7, parts:5, inv:276500,  orders:16, rev:248700, rpp:49740},
+  {name:'Valeo India',      country:'France',  rating:4.5, parts:4, inv:198200,  orders:14, rev:197300, rpp:49325},
+  {name:'Motherson Sumi',   country:'India',   rating:4.3, parts:3, inv:423600,  orders:12, rev:189400, rpp:63133},
+  {name:'Exide Industries', country:'India',   rating:4.0, parts:3, inv:87000,   orders:10, rev:124800, rpp:41600},
+  {name:'Gabriel India',    country:'India',   rating:4.1, parts:1, inv:224000,  orders:8,  rev:98600,  rpp:98600},
+  {name:'Lumax Industries', country:'India',   rating:3.9, parts:1, inv:142800,  orders:6,  rev:61400,  rpp:61400},
+];
+
+const PO_PLAN = [
+  {
+    supplier:'Bosch India', email:'supply@bosch.in', po_total:352500,
+    items:[
+      {pn:'EXH-001',name:'Catalytic Converter',qty:12, up:12000, lv:144000},
+      {pn:'ENG-004',name:'Camshaft',            qty:15, up:8500,  lv:127500},
+      {pn:'ELE-001',name:'Alternator 65A',       qty:24, up:6800,  lv:163200},
+    ]
+  },
+  {
+    supplier:'Minda Industries', email:'orders@minda.com', po_total:218400,
+    items:[
+      {pn:'BRK-003',name:'Brake Caliper',   qty:24, up:4300, lv:103200},
+      {pn:'TRN-001',name:'Clutch Kit',      qty:10, up:7200, lv:72000},
+      {pn:'FLT-003',name:'Fuel Filter',     qty:0,  up:650,  lv:0},
+    ]
+  },
+  {
+    supplier:'Denso India', email:'b2b@denso.in', po_total:165000,
+    items:[
+      {pn:'ELE-002',name:'Starter Motor',   qty:18, up:5500, lv:99000},
+      {pn:'COL-001',name:'Radiator Assembly',qty:15,up:4400, lv:66000},
+    ]
+  },
+  {
+    supplier:'Motherson Sumi', email:'parts@motherson.in', po_total:96000,
+    items:[
+      {pn:'TRN-001',name:'Clutch Kit',      qty:0,  up:7200, lv:0},
+    ]
+  },
+];
+
+const CAT_REV = [
+  {cat:'Engine',       rev:312400, color:'#f5a623'},
+  {cat:'Brakes',       rev:198700, color:'#5b9cf6'},
+  {cat:'Suspension',   rev:164300, color:'#3dd68c'},
+  {cat:'Electrical',   rev:247800, color:'#f06292'},
+  {cat:'Transmission', rev:189200, color:'#ab47bc'},
+  {cat:'Filters',      rev:98600,  color:'#26c6da'},
+  {cat:'Cooling',      rev:142100, color:'#ef5350'},
+  {cat:'Exhaust',      rev:162800, color:'#ff9800'},
+];
+
+const TOP_PARTS = [
+  {cat:'Brakes',       pn:'BRK-002', name:'Brake Rotor',           rev:82800},
+  {cat:'Cooling',      pn:'COL-001', name:'Radiator Assembly',     rev:66500},
+  {cat:'Electrical',   pn:'ELE-001', name:'Alternator 65A',        rev:95200},
+  {cat:'Engine',       pn:'ENG-002', name:'Piston Ring Set',       rev:98800},
+  {cat:'Exhaust',      pn:'EXH-001', name:'Catalytic Converter',   rev:108000},
+  {cat:'Filters',      pn:'FLT-001', name:'Oil Filter',            rev:38500},
+  {cat:'Suspension',   pn:'SUS-001', name:'Shock Absorber (Front)',rev:54400},
+  {cat:'Transmission', pn:'TRN-001', name:'Clutch Kit',            rev:129600},
+];
+
+// ══════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// Live date
+setInterval(() => {
+  document.getElementById('live-date').textContent =
+    new Date().toLocaleString('en-IN', {dateStyle:'medium', timeStyle:'medium'});
+}, 1000);
+document.getElementById('live-date').textContent =
+  new Date().toLocaleString('en-IN', {dateStyle:'medium', timeStyle:'medium'});
+
+// ══════════════════════════════════════════════
+//  RENDER FUNCTIONS
+// ══════════════════════════════════════════════
+
+// Helpers
+function fmt(v) { return '₹' + Math.round(v).toLocaleString('en-IN'); }
+function fmtNum(v) { return Math.round(v).toLocaleString('en-IN'); }
+function pct(v, tot) { return ((v/tot)*100).toFixed(1) + '%'; }
+
+function statusBadge(s) {
+  const map = {
+    'OUT OF STOCK': ['badge-red','OOS'],
+    'CRITICAL':     ['badge-orange','CRITICAL'],
+    'LOW':          ['badge-yellow','LOW'],
+    'HEALTHY':      ['badge-green','HEALTHY'],
+    'OVERSTOCK':    ['badge-blue','OVERSTOCK'],
+  };
+  const [cls, lbl] = map[s] || ['',''];
+  return `<span class="badge ${cls}">${lbl}</span>`;
+}
+
+function tierBadge(ltv) {
+  if (ltv >= 100000) return ['💎','Platinum','badge-gold'];
+  if (ltv >= 50000)  return ['🥇','Gold','badge-gold'];
+  if (ltv >= 20000)  return ['🥈','Silver','badge-blue'];
+  return ['🥉','Bronze','badge-teal'];
+}
+
+// ── STOCK TABLE ──
+const stockBody = document.getElementById('stock-body');
+STOCK_DATA.forEach(r => {
+  const pct_bar = Math.min(100, (r.qty / (r.rl * 5)) * 100);
+  const barColor = r.s === 'CRITICAL' ? 'var(--orange)'
+                 : r.s === 'LOW'      ? 'var(--yellow)'
+                 : r.s === 'OVERSTOCK'? 'var(--blue)'
+                 : r.s === 'OUT OF STOCK'? 'var(--red)'
+                 : 'var(--green)';
+  stockBody.innerHTML += `<tr>
+    <td>${statusBadge(r.s)}</td>
+    <td style="color:var(--accent);font-weight:500">${r.pn}</td>
+    <td>${r.name}</td>
+    <td style="color:var(--muted)">${r.cat}</td>
+    <td style="color:var(--muted)">${r.wh}</td>
+    <td>${fmtNum(r.qty)}</td>
+    <td>${fmtNum(r.rl)}</td>
+    <td><div class="stock-bar-wrap" style="width:80px"><div class="stock-bar-fill" style="width:${pct_bar}%;background:${barColor}"></div></div></td>
+    <td style="color:var(--accent2)">${fmt(r.qty * r.up)}</td>
+  </tr>`;
+});
+
+// ── CAT BARS ──
+const maxCat = Math.max(...CAT_REV.map(c => c.rev));
+document.getElementById('cat-bars').innerHTML = CAT_REV.map(c => `
+  <div class="bar-row">
+    <div class="bar-label">${c.cat}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${(c.rev/maxCat*100).toFixed(1)}%;background:${c.color}"></div></div>
+    <div class="bar-val">${fmt(c.rev)}</div>
+  </div>`).join('');
+
+// ── DONUT (stock status) ──
+const donutData = [
+  {label:'Critical',  count:4,  color:'#ff9800'},
+  {label:'Low',       count:3,  color:'#fdd835'},
+  {label:'Healthy',   count:15, color:'#4caf50'},
+  {label:'Overstock', count:3,  color:'#42a5f5'},
+];
+drawDonut('donut-segs','donut-legend', donutData, 25);
+
+// ── TOP PARTS ──
+const tpBody = document.getElementById('top-parts-body');
+TOP_PARTS.forEach(p => {
+  tpBody.innerHTML += `<tr>
+    <td><span class="badge badge-teal">${p.cat}</span></td>
+    <td style="color:var(--accent)">${p.pn}</td>
+    <td>${p.name}</td>
+    <td style="color:var(--accent2);font-weight:600">${fmt(p.rev)}</td>
+  </tr>`;
+});
+
+// ── MONTHLY TABLE ──
+const total = MONTHLY_REV[MONTHLY_REV.length-1].rt;
+document.getElementById('mom-body').innerHTML = MONTHLY_REV.map(r => {
+  const ch = r.prev ? r.rev - r.prev : 0;
+  const chp = r.prev ? ((r.rev - r.prev)/r.prev*100).toFixed(1) : '—';
+  const arrow = chp === '—' ? '→' : parseFloat(chp) > 5 ? '▲' : parseFloat(chp) < -5 ? '▼' : '→';
+  const color = chp === '—' ? 'var(--muted)' : parseFloat(chp) > 0 ? 'var(--green)' : 'var(--red)';
+  return `<tr>
+    <td style="color:var(--accent);font-weight:600">${r.m}</td>
+    <td>${fmt(r.rev)}</td>
+    <td style="color:var(--muted)">${r.prev ? fmt(r.prev) : '—'}</td>
+    <td style="color:${color}">${ch ? (ch>0?'+':'')+fmt(ch) : '—'}</td>
+    <td style="color:${color}">${chp !== '—' ? (parseFloat(chp)>0?'+':'')+chp+'%' : '—'} ${arrow}</td>
+    <td style="color:var(--accent3)">${fmt(r.rt)}</td>
+    <td style="color:var(--muted)">${pct(r.rev,total)}</td>
+  </tr>`;
+}).join('');
+
+// ── LINE CHART ──
+drawRevenueChart();
+
+// ── CUSTOMER BARS ──
+const maxLtv = Math.max(...CUSTOMERS.map(c => c.ltv));
+const custColors = {Fleet:'#f5a623', Workshop:'#3dd68c', Retail:'#5b9cf6'};
+document.getElementById('cust-bars').innerHTML = CUSTOMERS.slice(0,8).map(c => `
+  <div class="bar-row">
+    <div class="bar-label" title="${c.name}">${c.name.split(' ').slice(0,2).join(' ')}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${(c.ltv/maxLtv*100).toFixed(1)}%;background:${custColors[c.type]}"></div></div>
+    <div class="bar-val">${fmt(c.ltv)}</div>
+  </div>`).join('');
+
+// ── TYPE DONUT ──
+const typeSpend = {};
+CUSTOMERS.forEach(c => { typeSpend[c.type] = (typeSpend[c.type]||0) + c.ltv; });
+drawDonut('type-donut-segs','type-donut-legend', [
+  {label:'Fleet',    count:typeSpend.Fleet,    color:'#f5a623'},
+  {label:'Workshop', count:typeSpend.Workshop, color:'#3dd68c'},
+  {label:'Retail',   count:typeSpend.Retail,   color:'#5b9cf6'},
+], Object.values(typeSpend).reduce((a,b)=>a+b,0));
+
+// ── CUSTOMER TABLE ──
+document.getElementById('cust-body').innerHTML = CUSTOMERS.map(c => {
+  const [icon, tier, badge] = tierBadge(c.ltv);
+  return `<tr>
+    <td>${icon} <span class="badge ${badge}">${tier}</span></td>
+    <td style="font-weight:500">${c.name}</td>
+    <td><span class="badge badge-blue">${c.type}</span></td>
+    <td style="color:var(--muted)">${c.city}</td>
+    <td style="text-align:center">${c.orders}</td>
+    <td style="color:var(--accent2);font-weight:600">${fmt(c.ltv)}</td>
+  </tr>`;
+}).join('');
+
+// ── SUPPLIER BARS ──
+const maxSupRev = Math.max(...SUPPLIERS.map(s => s.rev));
+const supColors = ['#f5a623','#3dd68c','#5b9cf6','#f06292','#ab47bc','#26c6da','#ef5350','#ff9800'];
+document.getElementById('sup-bars').innerHTML = SUPPLIERS.map((s,i) => `
+  <div class="bar-row">
+    <div class="bar-label">${s.name.replace(' India','').replace(' Industries','')}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${(s.rev/maxSupRev*100).toFixed(1)}%;background:${supColors[i]}"></div></div>
+    <div class="bar-val">${fmt(s.rev)}</div>
+  </div>`).join('');
+
+// ── SUPPLIER SCORE TABLE ──
+document.getElementById('sup-score-body').innerHTML = SUPPLIERS.map((s,i) => {
+  const stars = '★'.repeat(Math.round(s.rating)) + '☆'.repeat(5-Math.round(s.rating));
+  return `<tr>
+    <td style="color:${supColors[i]};font-weight:500">${s.name.split(' ')[0]}</td>
+    <td style="color:var(--muted)">${s.country}</td>
+    <td style="color:var(--yellow);letter-spacing:-1px">${stars}</td>
+    <td>${s.parts}</td>
+    <td style="color:var(--accent2)">${fmt(s.rpp)}</td>
+  </tr>`;
+}).join('');
+
+// ── SUPPLIER FULL TABLE ──
+document.getElementById('sup-full-body').innerHTML = SUPPLIERS.map((s,i) => `<tr>
+  <td style="color:${supColors[i]};font-weight:500">${s.name}</td>
+  <td style="color:var(--muted)">${s.country}</td>
+  <td style="color:var(--yellow)">${s.rating}</td>
+  <td>${s.parts}</td>
+  <td style="color:var(--muted)">${fmt(s.inv)}</td>
+  <td>${s.orders}</td>
+  <td style="color:var(--accent2);font-weight:600">${fmt(s.rev)}</td>
+  <td style="color:var(--accent)">${fmt(s.rpp)}</td>
+</tr>`).join('');
+
+// ── PO CARDS ──
+document.getElementById('po-cards').innerHTML = PO_PLAN.map(po => `
+  <div class="po-card">
+    <div class="po-header">
+      <div>
+        <div class="po-supplier">🏭 ${po.supplier}</div>
+        <div class="po-email">${po.email}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--muted);text-align:right">PO TOTAL</div>
+        <div class="po-total">${fmt(po.po_total)}</div>
+      </div>
+    </div>
+    <table class="tbl" style="font-size:11px">
+      <thead><tr><th>Part No.</th><th>Name</th><th>Qty</th><th>Unit Price</th><th>Line Value</th></tr></thead>
+      <tbody>${po.items.filter(i=>i.qty>0).map(item => `<tr>
+        <td style="color:var(--accent)">${item.pn}</td>
+        <td>${item.name}</td>
+        <td style="color:var(--accent2)">${item.qty}</td>
+        <td style="color:var(--muted)">${fmt(item.up)}</td>
+        <td style="color:var(--text);font-weight:600">${fmt(item.lv)}</td>
+      </tr>`).join('')}</tbody>
+    </table>
+  </div>`).join('');
+
+// ══════════════════════════════════════════════
+//  CHART HELPERS
+// ══════════════════════════════════════════════
+
+function drawDonut(segId, legendId, data, total) {
+  const r = 52, cx = 65, cy = 65;
+  const circ = 2 * Math.PI * r;
+  let offset = -Math.PI / 2;
+  const segs = document.getElementById(segId);
+  const legend = document.getElementById(legendId);
+  segs.innerHTML = ''; legend.innerHTML = '';
+
+  data.forEach(d => {
+    const frac = d.count / total;
+    const angle = frac * 2 * Math.PI;
+    const x1 = cx + r * Math.cos(offset);
+    const y1 = cy + r * Math.sin(offset);
+    const x2 = cx + r * Math.cos(offset + angle);
+    const y2 = cy + r * Math.sin(offset + angle);
+    const large = angle > Math.PI ? 1 : 0;
+    const dashLen = frac * circ;
+
+    const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', r);
+    circle.setAttribute('fill','none');
+    circle.setAttribute('stroke', d.color);
+    circle.setAttribute('stroke-width','18');
+    circle.setAttribute('stroke-dasharray', `${dashLen} ${circ - dashLen}`);
+    circle.setAttribute('stroke-dashoffset', -offset * r + circ/4);
+    circle.style.transformOrigin = `${cx}px ${cy}px`;
+    circle.style.transform = `rotate(${(offset + Math.PI/2) * 180/Math.PI}deg)`;
+    segs.appendChild(circle);
+
+    legend.innerHTML += `<div class="donut-legend-item">
+      <div class="donut-swatch" style="background:${d.color}"></div>
+      <span style="color:var(--muted);font-size:11px">${d.label}</span>
+      <span style="color:var(--text);font-family:var(--font-mono);font-size:11px;margin-left:auto;padding-left:12px">${d.count}</span>
+    </div>`;
+    offset += angle;
+  });
+}
+
+function drawRevenueChart() {
+  const svg = document.getElementById('rev-chart');
+  const W = 900, H = 200, pad = { t:20, b:30, l:10, r:10 };
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+
+  const revs = MONTHLY_REV.map(m => m.rev);
+  const rts  = MONTHLY_REV.map(m => m.rt);
+  const maxRev = Math.max(...revs);
+  const maxRT  = Math.max(...rts);
+  const n = MONTHLY_REV.length;
+
+  const xScale = i => pad.l + (i / (n - 1)) * innerW;
+  const yRev   = v => pad.t + innerH - (v / maxRev) * innerH;
+  const yRT    = v => pad.t + innerH - (v / maxRT)  * innerH;
+
+  // Grid lines
+  let grid = '';
+  [0.25,0.5,0.75,1].forEach(f => {
+    const y = pad.t + innerH * (1 - f);
+    grid += `<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" stroke="#1f2d45" stroke-width="1"/>`;
+  });
+
+  // Revenue area
+  const revPts = MONTHLY_REV.map((m,i) => `${xScale(i)},${yRev(m.rev)}`).join(' ');
+  const areaBot = `${xScale(n-1)},${pad.t+innerH} ${xScale(0)},${pad.t+innerH}`;
+  const areaPath = `${revPts} ${areaBot}`;
+
+  // RT line
+  const rtPts = MONTHLY_REV.map((m,i) => `${xScale(i)},${yRT(m.rt)}`).join(' ');
+
+  // X labels (every 4 months)
+  let labels = '';
+  MONTHLY_REV.forEach((m,i) => {
+    if (i % 4 === 0) {
+      labels += `<text x="${xScale(i)}" y="${H-4}" fill="#6b7a99" font-size="9" font-family="DM Mono" text-anchor="middle">${m.m}</text>`;
+    }
+  });
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f5a623" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="#f5a623" stop-opacity="0.02"/>
+      </linearGradient>
+    </defs>
+    ${grid}
+    <polygon points="${areaPath}" fill="url(#revGrad)"/>
+    <polyline points="${revPts}" fill="none" stroke="#f5a623" stroke-width="2" stroke-linejoin="round"/>
+    <polyline points="${rtPts}"  fill="none" stroke="#5b9cf6" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="5,3"/>
+    ${labels}
+    ${MONTHLY_REV.map((m,i) => `<circle cx="${xScale(i)}" cy="${yRev(m.rev)}" r="3" fill="#f5a623" opacity="0.8"/>`).join('')}
+  `;
+}
+
+</script>
+</body>
+</html>
